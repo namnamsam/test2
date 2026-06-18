@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>디지털 중독 퀴즈 앱</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --color-bg: #ffffff;
+    --color-bg-secondary: #f5f5f3;
+    --color-bg-tertiary: #efefec;
+    --color-text-primary: #1a1a1a;
+    --color-text-secondary: #6b6b6b;
+    --color-text-tertiary: #9a9a9a;
+    --color-border: rgba(0,0,0,0.12);
+    --color-border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #1c1c1e;
+      --color-bg-secondary: #2c2c2e;
+      --color-bg-tertiary: #3a3a3c;
+      --color-text-primary: #f0f0f0;
+      --color-text-secondary: #a0a0a0;
+      --color-text-tertiary: #6a6a6a;
+      --color-border: rgba(255,255,255,0.10);
+      --color-border-md: rgba(255,255,255,0.20);
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--color-bg-tertiary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    padding: 1.5rem 1rem;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    background: var(--color-bg);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--color-border);
+    padding: 1.5rem;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 1rem;
+    border-bottom: 0.5px solid var(--color-border);
+    margin-bottom: 1.25rem;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .header-icon {
+    width: 38px; height: 38px;
+    background: #EEEDFE;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: #7F77DD;
+  }
+  .header-title { font-size: 16px; font-weight: 500; color: var(--color-text-primary); }
+  .header-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 1px; }
+  #score-chip { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); }
+
+  .progress-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .progress-bar {
+    flex: 1; height: 5px;
+    background: var(--color-bg-secondary);
+    border-radius: 999px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: #7F77DD;
+    border-radius: 999px; transition: width 0.3s;
+  }
+  .progress-text { font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; }
+
+  .type-badge {
+    font-size: 11px; padding: 3px 10px;
+    border-radius: 999px; font-weight: 500;
+  }
+  .tb-mc     { background: #EEEDFE; color: #534AB7; }
+  .tb-tf     { background: #E1F5EE; color: #0F6E56; }
+  .tb-blank  { background: #FAEEDA; color: #854F0B; }
+  .tb-match  { background: #FAECE7; color: #993C1D; }
+  .tb-order  { background: #E6F1FB; color: #185FA5; }
+
+  .q-card {
+    background: var(--color-bg);
+    border: 0.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .q-type-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .q-num { font-size: 12px; color: var(--color-text-tertiary); }
+  .q-text {
+    font-size: 14px; color: var(--color-text-primary);
+    line-height: 1.65; margin-bottom: 1rem;
+    font-weight: 500; white-space: pre-line;
+  }
+
+  .opt-btn {
+    display: block; width: 100%; text-align: left;
+    border: 0.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 9px 13px; font-size: 13px; cursor: pointer;
+    margin-bottom: 7px; color: var(--color-text-primary);
+    background: transparent; transition: all 0.15s; line-height: 1.45;
+    font-family: var(--font);
+  }
+  .opt-btn:hover:not(:disabled) { background: var(--color-bg-secondary); }
+  .opt-btn.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .opt-btn.wrong   { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+  .opt-btn:disabled { cursor: default; }
+
+  .tf-row { display: flex; gap: 10px; }
+  .tf-btn {
+    flex: 1; padding: 12px;
+    border: 0.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    background: transparent; color: var(--color-text-primary);
+    transition: all 0.15s; font-family: var(--font);
+  }
+  .tf-btn:hover:not(:disabled) { background: var(--color-bg-secondary); }
+  .tf-btn.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .tf-btn.wrong   { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+
+  .blank-wrap {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 6px; margin-bottom: 1rem;
+    font-size: 14px; color: var(--color-text-primary); line-height: 2;
+  }
+  .blank-input {
+    border: none; border-bottom: 1.5px solid var(--color-border-md);
+    padding: 2px 6px; font-size: 14px; font-family: var(--font);
+    background: transparent; color: var(--color-text-primary);
+    min-width: 80px; outline: none;
+  }
+  .blank-input.correct-input { border-color: #639922; color: #27500A; }
+  .blank-input.wrong-input   { border-color: #E24B4A; color: #A32D2D; }
+
+  .blank-opts { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 1rem; }
+  .blank-chip {
+    padding: 5px 12px;
+    border: 0.5px solid var(--color-border);
+    border-radius: 999px; font-size: 13px; cursor: pointer;
+    color: var(--color-text-primary); background: transparent;
+    transition: all 0.15s; font-family: var(--font);
+  }
+  .blank-chip:hover { background: var(--color-bg-secondary); }
+  .blank-chip.used  { opacity: 0.35; pointer-events: none; }
+
+  .match-area {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-bottom: 1rem;
+  }
+  .match-col { display: flex; flex-direction: column; gap: 7px; }
+  .match-item {
+    padding: 9px 12px;
+    border: 0.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: 13px; cursor: pointer;
+    color: var(--color-text-primary); background: transparent;
+    transition: all 0.15s; text-align: left;
+    line-height: 1.4; font-family: var(--font);
+  }
+  .match-item.selected    { border-color: #7F77DD; background: #EEEDFE; color: #534AB7; }
+  .match-item.matched-ok  { border-color: #639922; background: #EAF3DE; color: #27500A; cursor: default; }
+  .match-item.matched-no  { border-color: #E24B4A; background: #FCEBEB; color: #501313; cursor: default; }
+  .match-hint { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 8px; }
+
+  .order-items { display: flex; flex-direction: column; gap: 7px; margin-bottom: 1rem; }
+  .order-item {
+    padding: 9px 12px;
+    border: 0.5px solid var(--color-border);
+    border-radius: var(--radius-md); font-size: 13px;
+    cursor: grab; color: var(--color-text-primary);
+    background: var(--color-bg);
+    display: flex; align-items: center; gap: 8px;
+    user-select: none; transition: border-color 0.15s;
+  }
+  .order-item:hover  { border-color: var(--color-border-md); }
+  .order-item.dragging { opacity: 0.5; border-color: #7F77DD; }
+  .order-item.over     { border-color: #7F77DD; background: #EEEDFE; }
+  .order-num   { font-size: 11px; color: var(--color-text-tertiary); min-width: 16px; }
+  .drag-handle { color: var(--color-text-tertiary); font-size: 16px; }
+
+  .feedback-box {
+    border-radius: var(--radius-md);
+    padding: 9px 13px; font-size: 13px;
+    line-height: 1.5; margin-bottom: 1rem; display: none;
+  }
+  .fb-ok { background: #EAF3DE; color: #27500A; }
+  .fb-no { background: #FCEBEB; color: #501313; }
+
+  .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn-check {
+    padding: 8px 18px; font-size: 13px; cursor: pointer;
+    border-radius: var(--radius-md);
+    border: 0.5px solid var(--color-border-md);
+    background: transparent; color: var(--color-text-primary);
+    transition: all 0.15s; font-family: var(--font);
+  }
+  .btn-check:hover:not(:disabled) { background: var(--color-bg-secondary); }
+  .btn-check:disabled { opacity: 0.4; cursor: default; }
+  .btn-next {
+    padding: 8px 18px; font-size: 13px; cursor: pointer;
+    border-radius: var(--radius-md);
+    border: 0.5px solid #534AB7;
+    background: #EEEDFE; color: #3C3489;
+    font-weight: 500; transition: all 0.15s; font-family: var(--font);
+  }
+  .btn-next:hover { background: #CECBF6; }
+
+  .score-card {
+    background: var(--color-bg);
+    border: 0.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 2rem 1.5rem; text-align: center;
+  }
+  .score-label-sm { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .score-big { font-size: 48px; font-weight: 500; color: #534AB7; margin: 0.5rem 0; }
+  .score-pct { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1rem; }
+  .score-msg { font-size: 14px; color: var(--color-text-primary); margin: 0.75rem 0 1.5rem; line-height: 1.6; }
+  .score-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-bottom: 1.5rem;
+  }
+  .score-stat {
+    background: var(--color-bg-secondary);
+    border-radius: var(--radius-md); padding: 12px; text-align: center;
+  }
+  .score-stat-n { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .score-stat-l { font-size: 11px; color: var(--color-text-secondary); margin-top: 3px; }
+
+  .result-list { text-align: left; margin-bottom: 1.5rem; }
+  .result-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 0; border-bottom: 0.5px solid var(--color-border);
+    font-size: 12px; color: var(--color-text-secondary); line-height: 1.5;
+  }
+  .ri { font-size: 14px; }
+  .ri-ok { color: #3B6D11; }
+  .ri-no { color: #A32D2D; }
+
+  .result-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  @media (max-width: 480px) {
+    body { padding: 0.75rem 0.5rem; }
+    .container { padding: 1rem; border-radius: var(--radius-md); }
+    .match-area { grid-template-columns: 1fr; }
+    .score-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">
+        <i class="ti ti-device-mobile" aria-hidden="true"></i>
+      </div>
+      <div>
+        <div class="header-title">디지털 중독 퀴즈</div>
+        <div class="header-sub">인터넷 · 스마트폰 중독 완전 정복</div>
+      </div>
+    </div>
+    <div id="score-chip">0점</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar">
+      <div class="progress-fill" id="prog" style="width:0%"></div>
+    </div>
+    <div class="progress-text" id="prog-text">0 / 12</div>
+  </div>
+
+  <div id="quiz-area"></div>
+</div>
+
+<script>
+const QT = { MC:'mc', TF:'tf', BLANK:'blank', MATCH:'match', ORDER:'order' };
+
+const questions = [
+  {
+    type: QT.MC, badge:'객관식', badgeCls:'tb-mc',
+    q:'디지털 중독의 대표적인 3가지 유형으로 올바르게 짝지어진 것은?',
+    opts:['인터넷 중독 / 스마트폰 중독 / 게임 과몰입','SNS 중독 / 유튜브 중독 / 쇼핑 중독','채팅 중독 / 정보 검색 중독 / 게임 과몰입','인터넷 중독 / TV 중독 / 게임 과몰입'],
+    ans:0, ex:'교과서는 인터넷 중독·스마트폰 중독·게임 과몰입을 디지털 중독의 대표 3가지로 명시합니다.'
+  },
+  {
+    type: QT.TF, badge:'O/X', badgeCls:'tb-tf',
+    q:'스마트폰 중독의 핵심은 기기에 대한 의존으로, 스마트폰이 없으면 극도의 불안·초조함을 느끼는 것이 대표적인 증상이다.',
+    ans:true, ex:'스마트폰 중독은 기기 자체에 대한 의존이 핵심입니다. 없을 때 불안·초조는 금단 증상에 해당합니다.'
+  },
+  {
+    type: QT.BLANK, badge:'빈칸 채우기', badgeCls:'tb-blank',
+    q:'인터넷을 지나치게 사용하여 [①]과 [②] 증상이 생기고 일상생활·학업·대인 관계에 문제가 생기는 상태를 인터넷 중독이라고 한다.',
+    blanks:['내성','금단'],
+    chips:['내성','금단','과몰입','집착','의존'],
+    ex:'내성(더 많이 해야 만족)과 금단(끊으면 불안)이 인터넷 중독의 핵심 증상입니다.'
+  },
+  {
+    type: QT.MC, badge:'객관식', badgeCls:'tb-mc',
+    q:'다음 중 스마트폰 중독 예방 방법으로 옳지 않은 것은?',
+    opts:['앱별 사용 시간 제한 기능 설정하기','취침 전 1시간 스마트폰 금지 규칙 만들기','스마트폰을 항상 손에 쥐고 불안감을 줄이기','스마트쉼센터에서 중독 척도 자가 진단하기'],
+    ans:2, ex:'스마트폰을 항상 손에 쥐는 것은 의존을 심화시킵니다. 나머지는 모두 올바른 예방 방법입니다.'
+  },
+  {
+    type: QT.MATCH, badge:'연결하기', badgeCls:'tb-match',
+    q:'각 디지털 중독 유형과 가장 관련 깊은 특징을 바르게 연결하세요.',
+    lefts:['인터넷 중독','스마트폰 중독','게임 과몰입'],
+    rights:['새벽까지 게임 → 반복 지각','기기 없으면 극도의 불안·초조','안구 건조증·거북목 신체 증상'],
+    correctPairs:[[0,2],[1,1],[2,0]],
+    ex:'인터넷 중독→신체 증상, 스마트폰 중독→기기 불안, 게임 과몰입→생활 리듬 붕괴가 대표 특징입니다.'
+  },
+  {
+    type: QT.TF, badge:'O/X', badgeCls:'tb-tf',
+    q:'디지털 중독은 개인의 건강에만 영향을 주며, 가족 관계나 대인 관계에는 영향을 미치지 않는다.',
+    ans:false, ex:'교과서는 "디지털 중독은 개인의 건강뿐 아니라 가족·친구 관계에도 악영향을 미친다"고 명시합니다.'
+  },
+  {
+    type: QT.MC, badge:'객관식', badgeCls:'tb-mc',
+    q:'18세 미만 청소년이 원하는 시간대로 인터넷 게임 시간을 선택해 제한할 수 있는 제도는?',
+    opts:['스마트쉼센터','게임 시간 선택제','청소년 인터넷 차단제','디지털 쉬는 날'],
+    ans:1, ex:'게임 시간 선택제(gametime.or.kr)는 18세 미만 청소년 또는 법정 대리인이 신청할 수 있습니다.'
+  },
+  {
+    type: QT.BLANK, badge:'빈칸 채우기', badgeCls:'tb-blank',
+    q:'일상생활에서 스마트폰 사용을 [①]하고, 스스로 이용을 조절하기 어려워 신체적·심리적·사회적 문제를 겪는 상태를 스마트폰 중독이라고 한다.',
+    blanks:['우선시'],
+    chips:['우선시','최소화','균형화','다양화','자동화'],
+    ex:'"스마트폰 사용을 우선시"한다는 표현이 스마트폰 중독 정의의 핵심 키워드입니다.'
+  },
+  {
+    type: QT.TF, badge:'O/X', badgeCls:'tb-tf',
+    q:'여가로 게임을 즐기는 행위 자체를 게임 과몰입이라고 한다.',
+    ans:false, ex:'게임 과몰입은 "부정적 결과가 있어도 게임을 중단하지 못하는 상태"입니다. 건강한 게임 이용은 과몰입이 아닙니다.'
+  },
+  {
+    type: QT.ORDER, badge:'순서 배열', badgeCls:'tb-order',
+    q:'디지털 중독 증상이 심화되는 단계를 올바른 순서로 배열하세요.',
+    items:['처음에는 재미로 사용 시작','점점 더 많이 해야 만족(내성 형성)','사용을 줄이면 불안·짜증(금단 증상)','가족·친구와 단절 및 사회적 고립'],
+    correct:[0,1,2,3],
+    ex:'중독 심화 경로: 시작 → 내성 → 금단 → 사회적 고립 순으로 진행됩니다.'
+  },
+  {
+    type: QT.MC, badge:'객관식', badgeCls:'tb-mc',
+    q:'디지털 중독을 예방하는 방법으로 옳은 것만을 모두 고른 것은?\n㉠ 목적에 맞게 사용 시간을 미리 정하기\n㉡ 운동·독서 등 오프라인 취미 활동 늘리기\n㉢ 자신 나이에 맞는 등급의 콘텐츠 이용\n㉣ 자극적인 콘텐츠를 많이 볼수록 예방 효과가 있음',
+    opts:['㉠, ㉡','㉠, ㉡, ㉢','㉡, ㉢, ㉣','㉠, ㉡, ㉢, ㉣'],
+    ans:1, ex:'㉣은 틀렸습니다. 자극적 콘텐츠는 내성을 심화시킵니다. ㉠㉡㉢이 모두 올바른 예방법입니다.'
+  },
+  {
+    type: QT.MATCH, badge:'연결하기', badgeCls:'tb-match',
+    q:'디지털 중독 관련 기관/서비스와 설명을 올바르게 연결하세요.',
+    lefts:['스마트쉼센터','게임 시간 선택제','청소년사이버상담센터'],
+    rights:['사이버 폭력 상담, 전화 1388','스마트폰 중독 척도 자가 진단','18세 미만 게임 시간 제한 신청'],
+    correctPairs:[[0,1],[1,2],[2,0]],
+    ex:'스마트쉼센터(iapc.or.kr)=자가진단, gametime.or.kr=게임시간제한, 1388=사이버상담입니다.'
+  }
+];
+
+let cur = 0, score = 0, results = [];
+
+function render() {
+  if (cur >= questions.length) { showResult(); return; }
+  const q = questions[cur];
+  updateProgress();
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = '';
+
+  const card = document.createElement('div');
+  card.className = 'q-card';
+
+  const typeRow = document.createElement('div');
+  typeRow.className = 'q-type-row';
+  typeRow.innerHTML = `<span class="type-badge ${q.badgeCls}">${q.badge}</span><span class="q-num">문제 ${cur + 1}</span>`;
+  card.appendChild(typeRow);
+
+  const qText = document.createElement('div');
+  qText.className = 'q-text';
+  qText.textContent = q.q;
+  card.appendChild(qText);
+
+  const bodyWrap = document.createElement('div');
+  card.appendChild(bodyWrap);
+  area.appendChild(card);
+
+  const fbBox = document.createElement('div');
+  fbBox.className = 'feedback-box';
+  area.appendChild(fbBox);
+
+  const btnRow = document.createElement('div');
+  btnRow.className = 'btn-row';
+  area.appendChild(btnRow);
+
+  if      (q.type === QT.MC)    renderMC(q, bodyWrap, fbBox, btnRow);
+  else if (q.type === QT.TF)    renderTF(q, bodyWrap, fbBox, btnRow);
+  else if (q.type === QT.BLANK) renderBlank(q, bodyWrap, fbBox, btnRow);
+  else if (q.type === QT.MATCH) renderMatch(q, bodyWrap, fbBox, btnRow);
+  else if (q.type === QT.ORDER) renderOrder(q, bodyWrap, fbBox, btnRow);
+}
+
+function updateProgress() {
+  const pct = Math.round((cur / questions.length) * 100);
+  document.getElementById('prog').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = cur + ' / ' + questions.length;
+  document.getElementById('score-chip').textContent = score + '점';
+}
+
+function showFeedback(fbBox, ok, ex, btnRow, isCorrect) {
+  fbBox.className = 'feedback-box ' + (ok ? 'fb-ok' : 'fb-no');
+  fbBox.innerHTML = (ok
+    ? '<i class="ti ti-check" aria-hidden="true"></i> 정답! '
+    : '<i class="ti ti-x"     aria-hidden="true"></i> 오답. ') + ex;
+  results.push({ q: questions[cur].q, ok: isCorrect });
+  if (ok) score += 10;
+  document.getElementById('score-chip').textContent = score + '점';
+
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'btn-next';
+  nextBtn.innerHTML = cur < questions.length - 1
+    ? '다음 문제 <i class="ti ti-arrow-right" aria-hidden="true"></i>'
+    : '결과 보기 <i class="ti ti-flag"        aria-hidden="true"></i>';
+  nextBtn.onclick = () => { cur++; render(); };
+  btnRow.appendChild(nextBtn);
+}
+
+function renderMC(q, wrap, fbBox, btnRow) {
+  q.opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.textContent = ['①','②','③','④'][i] + ' ' + o;
+    b.onclick = () => {
+      const correct = i === q.ans;
+      wrap.querySelectorAll('.opt-btn').forEach((btn, j) => {
+        if (j === q.ans) btn.classList.add('correct');
+        else if (j === i && !correct) btn.classList.add('wrong');
+        btn.disabled = true;
+      });
+      showFeedback(fbBox, correct, q.ex, btnRow, correct);
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function renderTF(q, wrap, fbBox, btnRow) {
+  const row = document.createElement('div');
+  row.className = 'tf-row';
+  ['O (맞다)', 'X (틀리다)'].forEach((label, i) => {
+    const b = document.createElement('button');
+    b.className = 'tf-btn';
+    b.textContent = label;
+    b.onclick = () => {
+      const chosen  = i === 0;
+      const correct = chosen === q.ans;
+      row.querySelectorAll('.tf-btn').forEach((btn, j) => {
+        if ((j === 0 && q.ans) || (j === 1 && !q.ans)) btn.classList.add('correct');
+        else if (j === i && !correct) btn.classList.add('wrong');
+        btn.disabled = true;
+      });
+      showFeedback(fbBox, correct, q.ex, btnRow, correct);
+    };
+    row.appendChild(b);
+  });
+  wrap.appendChild(row);
+}
+
+function renderBlank(q, wrap, fbBox, btnRow) {
+  const userAnswers = new Array(q.blanks.length).fill('');
+
+  const sentenceDiv = document.createElement('div');
+  sentenceDiv.className = 'blank-wrap';
+
+  const parts   = q.q.split(/\[①\]|\[②\]|\[③\]/);
+  const markers = q.q.match(/\[①\]|\[②\]|\[③\]/g) || [];
+
+  parts.forEach((part, i) => {
+    if (part) {
+      const sp = document.createElement('span');
+      sp.textContent = part;
+      sentenceDiv.appendChild(sp);
+    }
+    if (markers[i]) {
+      const inp = document.createElement('input');
+      inp.className = 'blank-input';
+      inp.id = 'blank-inp-' + i;
+      inp.placeholder = '?';
+      inp.readOnly = true;
+      sentenceDiv.appendChild(inp);
+    }
+  });
+  wrap.appendChild(sentenceDiv);
+
+  const chipsDiv = document.createElement('div');
+  chipsDiv.className = 'blank-opts';
+
+  q.chips.forEach(chip => {
+    const b = document.createElement('button');
+    b.className = 'blank-chip';
+    b.textContent = chip;
+    b.onclick = () => {
+      const emptyIdx = userAnswers.findIndex(a => a === '');
+      if (emptyIdx === -1) return;
+      userAnswers[emptyIdx] = chip;
+      document.getElementById('blank-inp-' + emptyIdx).value = chip;
+      b.classList.add('used');
+      if (userAnswers.every(a => a !== '')) checkBtn.disabled = false;
+    };
+    chipsDiv.appendChild(b);
+  });
+  wrap.appendChild(chipsDiv);
+
+  const clearBtn = document.createElement('button');
+  clearBtn.className = 'btn-check';
+  clearBtn.textContent = '초기화';
+  clearBtn.onclick = () => {
+    userAnswers.fill('');
+    q.blanks.forEach((_, i) => { document.getElementById('blank-inp-' + i).value = ''; });
+    chipsDiv.querySelectorAll('.blank-chip').forEach(c => c.classList.remove('used'));
+    checkBtn.disabled = true;
+  };
+
+  const checkBtn = document.createElement('button');
+  checkBtn.className = 'btn-check';
+  checkBtn.textContent = '확인';
+  checkBtn.disabled = true;
+  checkBtn.onclick = () => {
+    let correct = true;
+    q.blanks.forEach((ans, i) => {
+      const inp = document.getElementById('blank-inp-' + i);
+      if (userAnswers[i] === ans) inp.classList.add('correct-input');
+      else { inp.classList.add('wrong-input'); correct = false; }
+    });
+    chipsDiv.querySelectorAll('.blank-chip').forEach(c => c.disabled = true);
+    clearBtn.disabled = true;
+    checkBtn.disabled = true;
+    showFeedback(fbBox, correct, q.ex, btnRow, correct);
+  };
+
+  btnRow.appendChild(clearBtn);
+  btnRow.appendChild(checkBtn);
+}
+
+function renderMatch(q, wrap, fbBox, btnRow) {
+  let selectedLeft = null, matchedCount = 0;
+  const pairResults = new Array(q.lefts.length).fill(null);
+
+  const area = document.createElement('div');
+  area.className = 'match-area';
+
+  const lCol = document.createElement('div'); lCol.className = 'match-col';
+  const rCol = document.createElement('div'); rCol.className = 'match-col';
+
+  q.lefts.forEach((l, li) => {
+    const b = document.createElement('button');
+    b.className = 'match-item';
+    b.id = 'left-' + li;
+    b.textContent = l;
+    b.onclick = () => {
+      if (b.disabled) return;
+      lCol.querySelectorAll('.match-item').forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+      selectedLeft = li;
+    };
+    lCol.appendChild(b);
+  });
+
+  q.rights.forEach((r, ri) => {
+    const b = document.createElement('button');
+    b.className = 'match-item';
+    b.id = 'right-' + ri;
+    b.textContent = r;
+    b.onclick = () => {
+      if (b.disabled || selectedLeft === null) return;
+      const li = selectedLeft;
+      const correctPair = q.correctPairs.find(p => p[0] === li);
+      const ok = correctPair && correctPair[1] === ri;
+      document.getElementById('left-'  + li).classList.remove('selected');
+      document.getElementById('left-'  + li).classList.add(ok ? 'matched-ok' : 'matched-no');
+      document.getElementById('left-'  + li).disabled = true;
+      b.classList.add(ok ? 'matched-ok' : 'matched-no');
+      b.disabled = true;
+      pairResults[li] = ok;
+      selectedLeft = null;
+      matchedCount++;
+      if (matchedCount === q.lefts.length) {
+        const allOk = pairResults.every(r => r === true);
+        showFeedback(fbBox, allOk, q.ex, btnRow, allOk);
+      }
+    };
+    rCol.appendChild(b);
+  });
+
+  area.appendChild(lCol);
+  area.appendChild(rCol);
+  wrap.appendChild(area);
+
+  const hint = document.createElement('p');
+  hint.className = 'match-hint';
+  hint.textContent = '왼쪽 선택 후 오른쪽을 클릭하세요';
+  wrap.appendChild(hint);
+}
+
+function renderOrder(q, wrap, fbBox, btnRow) {
+  const items    = [...q.items];
+  let   shuffled = [...Array(items.length).keys()].sort(() => Math.random() - 0.5);
+
+  const listDiv = document.createElement('div');
+  listDiv.className = 'order-items';
+
+  let dragSrc = null;
+
+  function buildList() {
+    listDiv.innerHTML = '';
+    shuffled.forEach((origIdx, pos) => {
+      const div = document.createElement('div');
+      div.className = 'order-item';
+      div.draggable = true;
+      div.dataset.pos = pos;
+      div.innerHTML =
+        `<span class="drag-handle"><i class="ti ti-grip-vertical" aria-hidden="true"></i></span>` +
+        `<span class="order-num">${pos + 1}</span>` +
+        `<span>${items[origIdx]}</span>`;
+
+      div.addEventListener('dragstart', e => {
+        dragSrc = pos;
+        div.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      div.addEventListener('dragend', () => {
+        div.classList.remove('dragging');
+        listDiv.querySelectorAll('.order-item').forEach(x => x.classList.remove('over'));
+      });
+      div.addEventListener('dragover', e => {
+        e.preventDefault();
+        listDiv.querySelectorAll('.order-item').forEach(x => x.classList.remove('over'));
+        div.classList.add('over');
+      });
+      div.addEventListener('drop', e => {
+        e.preventDefault();
+        if (dragSrc === pos) return;
+        const tmp = shuffled[dragSrc];
+        shuffled[dragSrc] = shuffled[pos];
+        shuffled[pos] = tmp;
+        buildList();
+      });
+      listDiv.appendChild(div);
+    });
+  }
+  buildList();
+  wrap.appendChild(listDiv);
+
+  const checkBtn = document.createElement('button');
+  checkBtn.className = 'btn-check';
+  checkBtn.textContent = '순서 확인';
+  checkBtn.onclick = () => {
+    const correct = shuffled.every((origIdx, pos) => origIdx === q.correct[pos]);
+    listDiv.querySelectorAll('.order-item').forEach((div, pos) => {
+      div.draggable = false;
+      div.style.borderColor = (shuffled[pos] === q.correct[pos]) ? '#639922' : '#E24B4A';
+    });
+    checkBtn.disabled = true;
+    showFeedback(fbBox, correct, q.ex, btnRow, correct);
+  };
+  btnRow.appendChild(checkBtn);
+}
+
+function showResult() {
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = '';
+  document.getElementById('prog').style.width = '100%';
+  document.getElementById('prog-text').textContent = questions.length + ' / ' + questions.length;
+  document.getElementById('score-chip').textContent = score + '점';
+
+  const pct  = Math.round((score / (questions.length * 10)) * 100);
+  const msgs = [
+    [90, '훌륭합니다! 디지털 중독 전문가 수준이에요.'],
+    [70, '잘 했어요! 핵심 개념을 잘 이해하고 있군요.'],
+    [50, '기본기는 갖췄어요. 틀린 문제를 다시 복습해보세요!'],
+    [ 0, '조금 더 공부가 필요해요. 다시 도전해보세요!']
+  ];
+  const msg = msgs.find(([min]) => pct >= min)[1];
+
+  const correct = results.filter(r => r.ok).length;
+  const wrong   = results.filter(r => !r.ok).length;
+
+  const sc = document.createElement('div');
+  sc.className = 'score-card';
+  sc.innerHTML = `
+    <div class="score-label-sm">최종 점수</div>
+    <div class="score-big">${score}<span style="font-size:20px;color:var(--color-text-secondary)">점</span></div>
+    <div class="score-pct">정답률 ${pct}%</div>
+    <div class="score-msg">${msg}</div>
+    <div class="score-grid">
+      <div class="score-stat">
+        <div class="score-stat-n" style="color:#3B6D11">${correct}</div>
+        <div class="score-stat-l">정답</div>
+      </div>
+      <div class="score-stat">
+        <div class="score-stat-n" style="color:#A32D2D">${wrong}</div>
+        <div class="score-stat-l">오답</div>
+      </div>
+      <div class="score-stat">
+        <div class="score-stat-n">${questions.length}</div>
+        <div class="score-stat-l">총 문제</div>
+      </div>
+    </div>
+    <div class="result-list" id="result-list"></div>
+    <div class="result-actions">
+      <button class="btn-check" onclick="restart()">
+        <i class="ti ti-refresh" aria-hidden="true"></i> 다시 풀기
+      </button>
+    </div>`;
+  area.appendChild(sc);
+
+  const rl = document.getElementById('result-list');
+  results.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'result-row';
+    const qShort = questions[i].q.replace(/\n.*/,'').slice(0, 42);
+    const ellipsis = questions[i].q.replace(/\n.*/,'').length > 42 ? '…' : '';
+    row.innerHTML =
+      `<span class="ri ${r.ok ? 'ri-ok' : 'ri-no'}">` +
+      `<i class="ti ${r.ok ? 'ti-check' : 'ti-x'}" aria-hidden="true"></i></span>` +
+      `<span><strong style="font-weight:500">문제 ${i + 1}</strong> — ${qShort}${ellipsis}</span>`;
+    rl.appendChild(row);
+  });
+}
+
+function restart() { cur = 0; score = 0; results = []; render(); }
+
+render();
+</script>
+</body>
+</html>
